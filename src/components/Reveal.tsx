@@ -11,6 +11,7 @@ type RevealProps = {
   className?: string;
   delay?: number;
   variant?: "up" | "left" | "right" | "scale";
+  immediate?: boolean;
 };
 
 export function Reveal({
@@ -18,11 +19,13 @@ export function Reveal({
   className = "",
   delay = 0,
   variant = "up",
+  immediate = false,
 }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState(immediate);
 
   useEffect(() => {
+    if (immediate) return;
     const node = ref.current;
     if (!node) return;
 
@@ -40,12 +43,12 @@ export function Reveal({
           }
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -6% 0px" },
+      { threshold: 0.01, rootMargin: "0px 0px 80px 0px" },
     );
 
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [immediate]);
 
   return (
     <div

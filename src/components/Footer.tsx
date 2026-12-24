@@ -50,7 +50,12 @@ export function Footer() {
       <div className="site-container footer-inner">
         <div className="footer-grid">
           <div className="footer-brand">
-            <h4>Internsland</h4>
+            <div className="footer-brand-lockup">
+              <span className="footer-logo">
+                <img src="/images/Logo.png" alt="" width={38} height={38} />
+              </span>
+              <h4>Internsland</h4>
+            </div>
             <p className="footer-tag">Connect. Collaborate. Grow.</p>
             <p className="footer-desc">
               India&rsquo;s three-sided hiring platform connecting verified

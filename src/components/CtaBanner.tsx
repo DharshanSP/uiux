@@ -6,24 +6,29 @@ export function CtaBanner() {
     <section className="section section--cta" aria-labelledby="cta-title">
       <div className="site-container">
         <Reveal>
-          <div className="cta-banner">
-            <div className="cta-left">
-              <span className="cta-icon">
-                <Handshake size={26} />
+          <div className="cta-card">
+            <div className="cta-copy">
+              <span className="cta-badge">
+                <Handshake size={16} />
+                Campus Partnership
               </span>
-              <div>
-                <h2 id="cta-title">Ready to Empower Your Students?</h2>
-                <p>
-                  Join hands with <strong>Internsland</strong> and open new
-                  career opportunities
-                </p>
-              </div>
+              <h2 id="cta-title">Ready to empower your students?</h2>
+              <p>
+                Join hands with <strong>Internsland</strong> and unlock verified
+                internships, direct recruiter access, and lasting career
+                outcomes.
+              </p>
             </div>
 
-            <a className="btn btn-glass" href="/login">
-              Get Started
-              <ArrowRight size={16} />
-            </a>
+            <div className="cta-actions">
+              <a className="btn btn-dark btn-lg" href="/login">
+                Get Started
+                <ArrowRight size={16} />
+              </a>
+              <a className="btn btn-outline btn-lg" href="/about#contact-us">
+                Contact Our Team
+              </a>
+            </div>
           </div>
         </Reveal>
       </div>

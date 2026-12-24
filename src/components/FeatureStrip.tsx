@@ -1,29 +1,51 @@
 import { Award, Briefcase, Building2, TrendingUp } from "lucide-react";
 import { Reveal } from "./Reveal";
 
-const features = [
-  { icon: Building2, title: "Connect with Top Companies" },
-  { icon: Briefcase, title: "Offer Internship Programs" },
-  { icon: TrendingUp, title: "Track Student Progress" },
-  { icon: Award, title: "Build Skill-Ready Workforce" },
+const stats = [
+  { value: "500K+", label: "Verified Students" },
+  { value: "500+", label: "Partner Colleges" },
+  { value: "250+", label: "Hiring Companies" },
+  { value: "3-in-1", label: "Connected Ecosystem" },
+];
+
+const pillars = [
+  { icon: Building2, label: "Connect with Top Companies" },
+  { icon: Briefcase, label: "Offer Internship Programs" },
+  { icon: TrendingUp, label: "Track Student Progress" },
+  { icon: Award, label: "Build Skill-Ready Workforce" },
 ];
 
 export function FeatureStrip() {
   return (
-    <section className="feature-grid" aria-label="College partnership highlights">
-      {features.map((feature, index) => {
-        const Icon = feature.icon;
-        return (
-          <Reveal key={feature.title} delay={index * 90} className="feature-cell">
-            <article className="feature-card glass">
-              <span className="feature-icon">
-                <Icon size={22} strokeWidth={2} />
-              </span>
-              <h3 className="feature-title">{feature.title}</h3>
-            </article>
-          </Reveal>
-        );
-      })}
+    <section className="proof-section" aria-label="Platform reach and highlights">
+      <div className="site-container">
+        <Reveal immediate>
+          <div className="stats-bar">
+            {stats.map((stat) => (
+              <div key={stat.label} className="stat-item">
+                <span className="stat-value">{stat.value}</span>
+                <span className="stat-label">{stat.label}</span>
+              </div>
+            ))}
+          </div>
+        </Reveal>
+
+        <Reveal immediate>
+          <div className="pillar-strip">
+            {pillars.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div key={pillar.label} className="pillar-item">
+                  <span className="pillar-icon">
+                    <Icon size={16} strokeWidth={2.2} />
+                  </span>
+                  <span>{pillar.label}</span>
+                </div>
+              );
+            })}
+          </div>
+        </Reveal>
+      </div>
     </section>
   );
 }
