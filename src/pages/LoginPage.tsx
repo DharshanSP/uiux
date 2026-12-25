@@ -1,27 +1,97 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, X } from "lucide-react";
 
 type LoginPageProps = {
   portalLabel?: string;
 };
 
+type LoginErrors = {
+  email?: string;
+  password?: string;
+  resetEmail?: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function LoginPage({ portalLabel }: LoginPageProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<LoginErrors>({});
   const [resetOpen, setResetOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
   const [resetSent, setResetSent] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const loginTimer = useRef<number | null>(null);
+  const resetTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (loginTimer.current !== null) window.clearTimeout(loginTimer.current);
+      if (resetTimer.current !== null) window.clearTimeout(resetTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!resetOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setResetOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [resetOpen]);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setSubmitted(true);
+    if (loading) return;
+
+    const next: LoginErrors = {};
+    if (!email.trim()) {
+      next.email = "Email address is required.";
+    } else if (!EMAIL_RE.test(email.trim())) {
+      next.email = "Enter a valid email address.";
+    }
+    if (!password) {
+      next.password = "Password is required.";
+    } else if (password.length < 6) {
+      next.password = "Password must be at least 6 characters.";
+    }
+
+    setErrors(next);
+    setSubmitted(false);
+    if (Object.keys(next).length > 0) return;
+
+    setLoading(true);
+    loginTimer.current = window.setTimeout(() => {
+      setLoading(false);
+      setSubmitted(true);
+    }, 700);
   };
 
   const onResetSubmit = (event: FormEvent) => {
     event.preventDefault();
-    setResetSent(true);
+    if (resetLoading) return;
+
+    if (!EMAIL_RE.test(resetEmail.trim())) {
+      setErrors((prev) => ({ ...prev, resetEmail: "Enter a valid email address." }));
+      return;
+    }
+
+    setErrors((prev) => ({ ...prev, resetEmail: undefined }));
+    setResetLoading(true);
+    resetTimer.current = window.setTimeout(() => {
+      setResetLoading(false);
+      setResetSent(true);
+    }, 600);
+  };
+
+  const openReset = () => {
+    setResetOpen(true);
+    setResetSent(false);
+    setResetLoading(false);
+    setErrors((prev) => ({ ...prev, resetEmail: undefined }));
   };
 
   return (
@@ -72,7 +142,7 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
             </div>
           )}
 
-          <form className="auth-form" onSubmit={onSubmit}>
+          <form className="auth-form" onSubmit={onSubmit} noValidate>
             <label className="min-field">
               <span className="min-mono-label">EMAIL ADDRESS</span>
               <input
@@ -80,8 +150,20 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
                 required
                 placeholder="you@example.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? "login-email-error" : undefined}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.email) {
+                    setErrors((prev) => ({ ...prev, email: undefined }));
+                  }
+                }}
               />
+              {errors.email && (
+                <span id="login-email-error" className="field-error" role="alert">
+                  {errors.email}
+                </span>
+              )}
             </label>
 
             <label className="min-field">
@@ -92,7 +174,14 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
                   required
                   placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={errors.password ? "login-password-error" : undefined}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) {
+                      setErrors((prev) => ({ ...prev, password: undefined }));
+                    }
+                  }}
                 />
                 <button
                   type="button"
@@ -103,24 +192,40 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
+              {errors.password && (
+                <span id="login-password-error" className="field-error" role="alert">
+                  {errors.password}
+                </span>
+              )}
             </label>
 
             <div className="auth-row">
               <button
                 type="button"
                 className="text-link-btn"
-                onClick={() => {
-                  setResetOpen(true);
-                  setResetSent(false);
-                }}
+                onClick={openReset}
               >
                 Forgot password?
               </button>
             </div>
 
-            <button type="submit" className="btn btn-dark btn-full btn-lg">
-              Login
-              <ArrowRight size={16} />
+            <button
+              type="submit"
+              className="btn btn-dark btn-full btn-lg"
+              disabled={loading}
+              aria-busy={loading}
+            >
+              {loading ? (
+                <>
+                  <span className="btn-spinner" aria-hidden="true" />
+                  Signing in...
+                </>
+              ) : (
+                <>
+                  Login
+                  <ArrowRight size={16} />
+                </>
+              )}
             </button>
           </form>
 
@@ -159,7 +264,7 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
                 <span>OTP preview ready for {resetEmail || "your email"}.</span>
               </div>
             ) : (
-              <form className="auth-form" onSubmit={onResetSubmit}>
+              <form className="auth-form" onSubmit={onResetSubmit} noValidate>
                 <label className="min-field">
                   <span className="min-mono-label">EMAIL ADDRESS</span>
                   <input
@@ -167,11 +272,35 @@ export function LoginPage({ portalLabel }: LoginPageProps) {
                     required
                     placeholder="you@example.com"
                     value={resetEmail}
-                    onChange={(e) => setResetEmail(e.target.value)}
+                    aria-invalid={Boolean(errors.resetEmail)}
+                    aria-describedby={errors.resetEmail ? "reset-email-error" : undefined}
+                    onChange={(e) => {
+                      setResetEmail(e.target.value);
+                      if (errors.resetEmail) {
+                        setErrors((prev) => ({ ...prev, resetEmail: undefined }));
+                      }
+                    }}
                   />
+                  {errors.resetEmail && (
+                    <span id="reset-email-error" className="field-error" role="alert">
+                      {errors.resetEmail}
+                    </span>
+                  )}
                 </label>
-                <button type="submit" className="btn btn-dark btn-full">
-                  Send OTP
+                <button
+                  type="submit"
+                  className="btn btn-dark btn-full"
+                  disabled={resetLoading}
+                  aria-busy={resetLoading}
+                >
+                  {resetLoading ? (
+                    <>
+                      <span className="btn-spinner" aria-hidden="true" />
+                      Sending OTP...
+                    </>
+                  ) : (
+                    "Send OTP"
+                  )}
                 </button>
               </form>
             )}

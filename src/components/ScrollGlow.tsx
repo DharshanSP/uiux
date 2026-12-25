@@ -1,18 +1,38 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import {
+  useEffect,
+  useRef,
+  type CSSProperties,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 const DOT_COUNT = 16;
+
+function prefersReducedMotion() {
+  return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
 
 export function ScrollGlow() {
   const target = useRef(0);
   const current = useRef(0);
   const frame = useRef<number | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
 
   useEffect(() => {
     const root = document.documentElement;
+    const rail = railRef.current;
+    const reduced = prefersReducedMotion();
 
     const apply = (progress: number, velocity: number) => {
       root.style.setProperty("--scroll-progress", progress.toFixed(4));
       root.style.setProperty("--scroll-velocity", velocity.toFixed(3));
+      rail?.setAttribute("aria-valuenow", String(Math.round(progress * 100)));
+    };
+
+    const readTarget = () => {
+      const max = root.scrollHeight - window.innerHeight;
+      return max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
     };
 
     const tick = () => {
@@ -32,19 +52,21 @@ export function ScrollGlow() {
     };
 
     const start = () => {
-      if (frame.current === null) {
-        frame.current = window.requestAnimationFrame(tick);
+      if (frame.current !== null) return;
+      if (reduced) {
+        current.current = target.current;
+        apply(current.current, 0);
+        return;
       }
+      frame.current = window.requestAnimationFrame(tick);
     };
 
     const update = () => {
-      const max = root.scrollHeight - window.innerHeight;
-      target.current = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      target.current = readTarget();
       start();
     };
 
-    const max = root.scrollHeight - window.innerHeight;
-    target.current = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    target.current = readTarget();
     current.current = target.current;
     apply(current.current, 0);
 
@@ -63,10 +85,91 @@ export function ScrollGlow() {
     };
   }, []);
 
+  const scrollToProgress = (progress: number) => {
+    const root = document.documentElement;
+    const max = root.scrollHeight - window.innerHeight;
+    if (max <= 0) return;
+    window.scrollTo({ top: Math.round(progress * max) });
+  };
+
+  const progressFromPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rail = railRef.current;
+    if (!rail) return 0;
+    const rect = rail.getBoundingClientRect();
+    if (rect.height <= 0) return 0;
+    return Math.min(1, Math.max(0, (event.clientY - rect.top) / rect.height));
+  };
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 && event.pointerType === "mouse") return;
+    dragging.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    scrollToProgress(progressFromPointer(event));
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    scrollToProgress(progressFromPointer(event));
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!dragging.current) return;
+    dragging.current = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const root = document.documentElement;
+    const reduce = prefersReducedMotion();
+    const behavior: ScrollBehavior = reduce ? "auto" : "smooth";
+
+    switch (event.key) {
+      case "ArrowDown":
+        window.scrollBy({ top: 120, behavior });
+        break;
+      case "ArrowUp":
+        window.scrollBy({ top: -120, behavior });
+        break;
+      case "PageDown":
+        window.scrollBy({ top: window.innerHeight * 0.85, behavior });
+        break;
+      case "PageUp":
+        window.scrollBy({ top: -window.innerHeight * 0.85, behavior });
+        break;
+      case "Home":
+        window.scrollTo({ top: 0, behavior });
+        break;
+      case "End":
+        window.scrollTo({ top: root.scrollHeight, behavior });
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+  };
+
   return (
     <>
       <div className="screen-dots" aria-hidden="true" />
-      <div className="scroll-rail" aria-hidden="true">
+      <div
+        ref={railRef}
+        className="scroll-rail"
+        role="scrollbar"
+        aria-label="Page scroll position"
+        aria-orientation="vertical"
+        aria-controls="main-content"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={0}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={endDrag}
+        onPointerCancel={endDrag}
+        onKeyDown={onKeyDown}
+      >
         <div className="scroll-rail-track">
           {Array.from({ length: DOT_COUNT }, (_, index) => (
             <span

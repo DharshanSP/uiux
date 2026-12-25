@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Check, CheckCircle2 } from "lucide-react";
 
 type RoleKey = "student" | "college" | "company";
@@ -39,6 +39,14 @@ type SignupPageProps = {
   initialRole?: RoleKey;
 };
 
+type SignupErrors = {
+  fullName?: string;
+  email?: string;
+  org?: string;
+};
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export function SignupPage({ initialRole = "student" }: SignupPageProps) {
   const [step, setStep] = useState(0);
   const [role, setRole] = useState<RoleKey>(initialRole);
@@ -46,12 +54,55 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
   const [email, setEmail] = useState("");
   const [org, setOrg] = useState("");
   const [done, setDone] = useState(false);
+  const [errors, setErrors] = useState<SignupErrors>({});
+  const [loading, setLoading] = useState(false);
+  const timer = useRef<number | null>(null);
 
   const selected = roles.find((item) => item.key === role) ?? roles[0];
 
+  useEffect(() => {
+    return () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    };
+  }, []);
+
   const handleProfileNext = (event: FormEvent) => {
     event.preventDefault();
-    setStep(2);
+    if (loading) return;
+
+    const next: SignupErrors = {};
+    if (fullName.trim().length < 2) {
+      next.fullName = "Enter your full name.";
+    }
+    if (!EMAIL_RE.test(email.trim())) {
+      next.email = "Enter a valid email address.";
+    }
+    if (org.trim().length < 2) {
+      next.org =
+        role === "student"
+          ? "Enter your college name."
+          : role === "college"
+            ? "Enter your institution name."
+            : "Enter your company name.";
+    }
+
+    setErrors(next);
+    if (Object.keys(next).length > 0) return;
+
+    setLoading(true);
+    timer.current = window.setTimeout(() => {
+      setLoading(false);
+      setStep(2);
+    }, 600);
+  };
+
+  const handleComplete = () => {
+    if (loading || done) return;
+    setLoading(true);
+    timer.current = window.setTimeout(() => {
+      setLoading(false);
+      setDone(true);
+    }, 700);
   };
 
   return (
@@ -102,7 +153,12 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                       key={item.key}
                       type="button"
                       className={`min-role-select${active ? " is-selected" : ""}`}
-                      onClick={() => setRole(item.key)}
+                      aria-pressed={active}
+                      onClick={() => {
+                        setRole(item.key);
+                        setDone(false);
+                        setErrors({});
+                      }}
                     >
                       <span className="min-mono-label">{item.index}</span>
                       <strong>{item.title}</strong>
@@ -119,7 +175,10 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                 <button
                   type="button"
                   className="btn btn-dark btn-lg"
-                  onClick={() => setStep(1)}
+                  onClick={() => {
+                    setErrors({});
+                    setStep(1);
+                  }}
                 >
                   Next Step
                   <ArrowRight size={16} />
@@ -129,7 +188,7 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
           )}
 
           {step === 1 && (
-            <form className="signup-body" onSubmit={handleProfileNext}>
+            <form className="signup-body" onSubmit={handleProfileNext} noValidate>
               <div className="profile-fields">
                 <label className="min-field">
                   <span className="min-mono-label">FULL NAME</span>
@@ -138,8 +197,20 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                     required
                     placeholder="Enter your full name"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    aria-invalid={Boolean(errors.fullName)}
+                    aria-describedby={errors.fullName ? "signup-name-error" : undefined}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      if (errors.fullName) {
+                        setErrors((prev) => ({ ...prev, fullName: undefined }));
+                      }
+                    }}
                   />
+                  {errors.fullName && (
+                    <span id="signup-name-error" className="field-error" role="alert">
+                      {errors.fullName}
+                    </span>
+                  )}
                 </label>
                 <label className="min-field">
                   <span className="min-mono-label">EMAIL ADDRESS</span>
@@ -148,8 +219,20 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                     required
                     placeholder="you@example.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "signup-email-error" : undefined}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errors.email) {
+                        setErrors((prev) => ({ ...prev, email: undefined }));
+                      }
+                    }}
                   />
+                  {errors.email && (
+                    <span id="signup-email-error" className="field-error" role="alert">
+                      {errors.email}
+                    </span>
+                  )}
                 </label>
                 <label className="min-field">
                   <span className="min-mono-label">
@@ -170,8 +253,20 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                           : "Enter company name"
                     }
                     value={org}
-                    onChange={(e) => setOrg(e.target.value)}
+                    aria-invalid={Boolean(errors.org)}
+                    aria-describedby={errors.org ? "signup-org-error" : undefined}
+                    onChange={(e) => {
+                      setOrg(e.target.value);
+                      if (errors.org) {
+                        setErrors((prev) => ({ ...prev, org: undefined }));
+                      }
+                    }}
                   />
+                  {errors.org && (
+                    <span id="signup-org-error" className="field-error" role="alert">
+                      {errors.org}
+                    </span>
+                  )}
                 </label>
               </div>
 
@@ -179,14 +274,31 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                 <button
                   type="button"
                   className="btn btn-outline"
-                  onClick={() => setStep(0)}
+                  onClick={() => {
+                    setStep(0);
+                    setErrors({});
+                  }}
                 >
                   <ArrowLeft size={15} />
                   Back
                 </button>
-                <button type="submit" className="btn btn-dark btn-lg">
-                  Continue
-                  <ArrowRight size={16} />
+                <button
+                  type="submit"
+                  className="btn btn-dark btn-lg"
+                  disabled={loading}
+                  aria-busy={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span className="btn-spinner" aria-hidden="true" />
+                      Continuing...
+                    </>
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight size={16} />
+                    </>
+                  )}
                 </button>
               </div>
             </form>
@@ -217,9 +329,11 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                 <button
                   type="button"
                   className="btn btn-outline"
+                  disabled={loading}
                   onClick={() => {
                     setStep(1);
                     setDone(false);
+                    setErrors({});
                   }}
                 >
                   <ArrowLeft size={15} />
@@ -228,10 +342,26 @@ export function SignupPage({ initialRole = "student" }: SignupPageProps) {
                 <button
                   type="button"
                   className="btn btn-dark btn-lg"
-                  onClick={() => setDone(true)}
+                  disabled={loading || done}
+                  aria-busy={loading}
+                  onClick={handleComplete}
                 >
-                  Complete Setup
-                  <ArrowRight size={16} />
+                  {done ? (
+                    <>
+                      <CheckCircle2 size={16} />
+                      Completed
+                    </>
+                  ) : loading ? (
+                    <>
+                      <span className="btn-spinner" aria-hidden="true" />
+                      Completing...
+                    </>
+                  ) : (
+                    <>
+                      Complete Setup
+                      <ArrowRight size={16} />
+                    </>
+                  )}
                 </button>
               </div>
             </div>

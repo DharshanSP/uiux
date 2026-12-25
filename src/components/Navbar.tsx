@@ -19,6 +19,7 @@ export function Navbar() {
   const [pill, setPill] = useState({ left: 0, width: 0, ready: false });
   const shellRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
 
   const activeIndex = links.findIndex((link) => link.href === path);
@@ -66,10 +67,20 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    setOpen(false);
+  }, [path]);
+
+  useEffect(() => {
     if (!open) return;
 
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
     };
     const onResize = () => {
       if (window.innerWidth > 1060) setOpen(false);
@@ -84,6 +95,7 @@ export function Navbar() {
     window.addEventListener("resize", onResize);
     document.addEventListener("pointerdown", onPointerDown);
     return () => {
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("resize", onResize);
       document.removeEventListener("pointerdown", onPointerDown);
@@ -92,13 +104,11 @@ export function Navbar() {
 
   return (
     <>
-      {open && (
-        <div
-          className="nav-backdrop"
-          aria-hidden="true"
-          onClick={() => setOpen(false)}
-        />
-      )}
+      <div
+        className={`nav-backdrop${open ? " is-open" : ""}`}
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+      />
       <header
         ref={shellRef}
         className={`nav-shell${scrolled || open ? " is-scrolled" : ""}`}
@@ -162,6 +172,7 @@ export function Navbar() {
           </div>
 
           <button
+            ref={toggleRef}
             type="button"
             className="nav-toggle"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -173,45 +184,46 @@ export function Navbar() {
           </button>
         </div>
 
-        {open && (
-          <div className="site-container nav-mobile-wrap">
-            <div id="mobile-menu" className="nav-mobile">
-              <nav className="nav-mobile-links" aria-label="Mobile">
-                {links.map((link) => {
-                  const isCurrent = link.href === path;
-                  return (
-                    <a
-                      key={link.href}
-                      href={link.href}
-                      className={`nav-link${isCurrent ? " is-active" : ""}`}
-                      aria-current={isCurrent ? "page" : undefined}
-                      onClick={() => setOpen(false)}
-                    >
-                      {link.label}
-                    </a>
-                  );
-                })}
-              </nav>
-              <div className="nav-mobile-actions">
-                <a
-                  className="btn btn-outline btn-sm"
-                  href="/login"
-                  onClick={() => setOpen(false)}
-                >
-                  Login
-                </a>
-                <a
-                  className="btn btn-dark btn-sm"
-                  href="/signin"
-                  onClick={() => setOpen(false)}
-                >
-                  Get Started
-                  <ArrowRight size={14} />
-                </a>
-              </div>
+        <div
+          className={`site-container nav-mobile-wrap${open ? " is-open" : ""}`}
+          aria-hidden={!open}
+        >
+          <div id="mobile-menu" className="nav-mobile">
+            <nav className="nav-mobile-links" aria-label="Mobile">
+              {links.map((link) => {
+                const isCurrent = link.href === path;
+                return (
+                  <a
+                    key={link.href}
+                    href={link.href}
+                    className={`nav-link${isCurrent ? " is-active" : ""}`}
+                    aria-current={isCurrent ? "page" : undefined}
+                    onClick={() => setOpen(false)}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })}
+            </nav>
+            <div className="nav-mobile-actions">
+              <a
+                className="btn btn-outline btn-sm"
+                href="/login"
+                onClick={() => setOpen(false)}
+              >
+                Login
+              </a>
+              <a
+                className="btn btn-dark btn-sm"
+                href="/signin"
+                onClick={() => setOpen(false)}
+              >
+                Get Started
+                <ArrowRight size={14} />
+              </a>
             </div>
           </div>
-        )}
+        </div>
       </header>
     </>
   );

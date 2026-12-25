@@ -337,6 +337,8 @@ export function GlobalBrainField() {
     };
 
     let rafId = 0;
+    let running = false;
+    let onScreen = true;
     const influenceR = 210;
     const influenceRSq = influenceR * influenceR;
     const start = performance.now();
@@ -414,17 +416,57 @@ export function GlobalBrainField() {
         }
       }
 
+      if (running) {
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    const startLoop = () => {
+      if (running || document.hidden || !onScreen) return;
+      running = true;
       rafId = requestAnimationFrame(tick);
     };
 
+    const stopLoop = () => {
+      running = false;
+      cancelAnimationFrame(rafId);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stopLoop();
+      } else {
+        startLoop();
+      }
+    };
+
+    const intersectionObserver =
+      typeof IntersectionObserver === "undefined"
+        ? null
+        : new IntersectionObserver(
+            (entries) => {
+              onScreen = entries[0]?.isIntersecting ?? true;
+              if (onScreen) {
+                startLoop();
+              } else {
+                stopLoop();
+              }
+            },
+            { threshold: 0 },
+          );
+
     window.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onPointerLeave);
-    rafId = requestAnimationFrame(tick);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    intersectionObserver?.observe(svg);
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      stopLoop();
       window.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onPointerLeave);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      intersectionObserver?.disconnect();
     };
   }, [scene]);
 

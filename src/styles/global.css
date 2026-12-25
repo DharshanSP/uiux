@@ -257,7 +257,17 @@ main {
   background: rgba(7, 16, 33, 0.28);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
-  animation: fadeIn 0.2s ease;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
+}
+
+.nav-backdrop.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.22s ease;
 }
 
 .nav-shell {
@@ -418,7 +428,34 @@ main {
 }
 
 .nav-mobile-wrap {
+  max-height: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition:
+    max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 0.3s ease,
+    visibility 0s linear 0.32s;
+}
+
+.nav-mobile-wrap.is-open {
+  max-height: calc(100svh - 70px);
   padding-bottom: 1rem;
+  overflow-y: auto;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.22s ease,
+    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    padding-bottom 0.3s ease;
 }
 
 .nav-mobile {
@@ -427,7 +464,7 @@ main {
   border: 1px solid var(--line);
   background: var(--surface);
   box-shadow: var(--shadow-lg);
-  animation: menuIn 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transform-origin: top center;
 }
 
 .nav-mobile-links {
