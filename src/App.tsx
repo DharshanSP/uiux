@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Navbar } from "./components/Navbar";
 import { Footer } from "./components/Footer";
 import { GlobalBrainField } from "./components/GlobalBrainField";
+import { ScrollGlow } from "./components/ScrollGlow";
 import { RouterProvider, useRouter } from "./router";
 import { HomePage } from "./pages/HomePage";
 import { StudentsPage } from "./pages/StudentsPage";
@@ -88,6 +89,7 @@ function AppShell() {
     return (
       <div className="page page--with-brain">
         <GlobalBrainField />
+        <ScrollGlow />
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
@@ -100,6 +102,7 @@ function AppShell() {
   return (
     <div className="page page--with-brain">
       <GlobalBrainField />
+      <ScrollGlow />
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>
